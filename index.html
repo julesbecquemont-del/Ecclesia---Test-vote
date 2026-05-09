@@ -4,13 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ecclesia — Délibération CentraleSupélec</title>
-<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<!-- ═══════════════════════════════════════════════════════════
+     CONFIGURATION SUPABASE
+     Remplace les deux valeurs ci-dessous après avoir créé
+     ton projet Supabase (Settings → API)
+     ══════════════════════════════════════════════════════════ -->
+<script>
+  const SUPABASE_URL = "https://kbynzqwwzqyipswfwebe.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_RXQA7pRK4DEpcFXmx6cTAw_8MuHkYsE";
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #f8f7f4; color: #1a1a1a; min-height: 100vh; }
-
   .app { max-width: 480px; margin: 0 auto; padding: 16px; min-height: 100vh; }
 
   .header { display: flex; align-items: center; gap: 10px; padding: 16px 0 20px; border-bottom: 1px solid #e5e3de; margin-bottom: 20px; }
@@ -38,12 +46,10 @@
   .btn-inline { width: auto; }
 
   .card { background: white; border: 1px solid #e5e3de; border-radius: 12px; padding: 20px; margin-bottom: 12px; }
-
   .input { width: 100%; padding: 10px 14px; border: 1px solid #d0cfc9; border-radius: 8px; font-size: 15px; font-family: inherit; background: white; color: #1a1a1a; outline: none; }
   .input:focus { border-color: #888; }
   .textarea { min-height: 80px; resize: vertical; }
   .label { font-size: 13px; color: #555; margin-bottom: 6px; display: block; }
-
   .info-box { background: #faeeda; border: 1px solid #f5d4a0; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #633806; margin-bottom: 16px; line-height: 1.5; }
   .info-box strong { font-weight: 600; }
 
@@ -86,6 +92,8 @@
   .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #ccc; border-top-color: #555; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  .loading-screen { display: flex; align-items: center; justify-content: center; min-height: 60vh; flex-direction: column; gap: 16px; color: #888; font-size: 14px; }
+
   .vote-done { text-align: center; padding: 48px 24px; }
   .vote-done h2 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
   .vote-done p { font-size: 14px; color: #888; margin-bottom: 24px; line-height: 1.6; }
@@ -98,474 +106,520 @@
   .section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #aaa; margin-bottom: 14px; }
 
   .onboarding { padding-top: 48px; padding-bottom: 32px; }
-  .onboarding-logo { width: 56px; height: 56px; background: #1a1a1a; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 22px; margin-bottom: 20px; }
-  .onboarding h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
-  .onboarding p { font-size: 15px; color: #888; margin-bottom: 32px; }
+  .onboarding-logo { width: 52px; height: 52px; background: #1a1a1a; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 22px; font-weight: 700; margin-bottom: 20px; }
+  .onboarding h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .onboarding p { font-size: 15px; color: #888; margin-bottom: 28px; }
 
-  .checkbox-card { cursor: pointer; border: 1px solid #e5e3de; border-radius: 10px; padding: 14px 16px; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; transition: border-color 0.15s, background 0.15s; }
+  .checkbox-card { cursor: pointer; border: 1px solid #e5e3de; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start; transition: all 0.15s; }
   .checkbox-card.selected { border-color: #7f77dd; background: #f5f4fe; }
-  .checkbox-box { width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; transition: all 0.15s; }
-  .checkbox-card.selected .checkbox-box { background: #7f77dd; border-color: #7f77dd; }
-  .checkbox-check { color: white; font-size: 11px; font-weight: 700; }
+  .checkbox-box { width: 16px; height: 16px; border: 1.5px solid #ccc; border-radius: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+  .checkbox-card.selected .checkbox-box { background: #7f77dd; border-color: #7f77dd; color: white; font-size: 10px; }
   .checkbox-text { font-size: 14px; line-height: 1.5; }
+
+  .realtime-dot { width: 7px; height: 7px; background: #639922; border-radius: 50%; display: inline-block; margin-right: 5px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
 </style>
 </head>
 <body>
-<div id="root"></div>
-<script type="text/babel">
+<div id="app">
+  <div class="app">
+    <div class="loading-screen">
+      <span class="spinner"></span>
+      Connexion à Supabase…
+    </div>
+  </div>
+</div>
 
-const { useState, useRef } = React;
+<script>
+// ─── Constantes ───────────────────────────────────────────
+const ADMIN_PASSWORD = "ecclesia2025"; // modifiable ici
 
-/* ── Mot de passe animateur (modifiable ici) ── */
-const ADMIN_PASSWORD = "ecclesia2025";
+// ─── Client Supabase ──────────────────────────────────────
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-/* ── Données initiales de démo ── */
-const INITIAL_ASSERTIONS = [
-  { id: 1, text: "Le débat contradictoire est plus efficace que le consensus pour faire émerger la vérité.", author: "Admin", status: "approved", votes: { accord: 3, desaccord: 2, passe: 1 } },
-  { id: 2, text: "Les réseaux sociaux ont globalement dégradé la qualité du débat public.", author: "Admin", status: "approved", votes: { accord: 5, desaccord: 1, passe: 0 } },
-  { id: 3, text: "Un bon orateur peut défendre n'importe quelle position, même celle qu'il rejette.", author: "Admin", status: "approved", votes: { accord: 2, desaccord: 2, passe: 2 } },
-];
+// ─── État global ──────────────────────────────────────────
+let state = {
+  pseudo:      localStorage.getItem("ecclesia_pseudo") || "",
+  pseudoInput: "",
+  view:        "voter",
+  adminTab:    "stats",
+  assertions:  [],
+  myVotes:     JSON.parse(localStorage.getItem("ecclesia_votes") || "{}"),
+  adminMode:   false,
+  modal:       null,
+  pwInput:     "",
+  pwError:     false,
+  newA:        "",
+  mergeTargets:[],
+  aiResult:    null,
+  aiLoading:   false,
+  loading:     true,
+};
 
-/* ── Calcul du score de consensus ── */
-function calcConsensus(votes) {
-  const total = votes.accord + votes.desaccord + votes.passe;
-  if (total === 0) return 0;
-  const pAgree = votes.accord / total;
-  const pDisagree = votes.desaccord / total;
-  const polarisation = Math.abs(pAgree - pDisagree);
-  const participation = (votes.accord + votes.desaccord) / total;
-  return Math.round((1 - polarisation) * participation * 100);
+// ─── Utilitaires ─────────────────────────────────────────
+function calcConsensus(a) {
+  const t = a.nb_accord + a.nb_desaccord + a.nb_passe;
+  if (!t) return 0;
+  const p = Math.abs(a.nb_accord/t - a.nb_desaccord/t);
+  const part = (a.nb_accord + a.nb_desaccord) / t;
+  return Math.round((1 - p) * part * 100);
+}
+function csLabel(s) {
+  if (s >= 60) return { l: "Fort consensus", c: "c-high" };
+  if (s >= 35) return { l: "Consensus moyen", c: "c-mid" };
+  return { l: "Pas de consensus", c: "c-low" };
+}
+function saveVotes() { localStorage.setItem("ecclesia_votes", JSON.stringify(state.myVotes)); }
+
+// ─── Chargement des données depuis Supabase ───────────────
+async function loadAssertions() {
+  const { data, error } = await db
+    .from("assertion_stats")
+    .select("*")
+    .eq("status", "approved")
+    .order("created_at", { ascending: true });
+  if (!error && data) {
+    state.assertions = data;
+  }
 }
 
-function consensusLabel(score) {
-  if (score >= 60) return { label: "Fort consensus", cls: "c-high" };
-  if (score >= 35) return { label: "Consensus moyen", cls: "c-mid" };
-  return { label: "Pas de consensus", cls: "c-low" };
+async function loadAllAssertions() {
+  // Pour l'animateur : charge toutes les assertions (tous statuts)
+  const { data, error } = await db
+    .from("assertion_stats")
+    .select("*")
+    .order("created_at", { ascending: true });
+  if (!error && data) {
+    state.assertions = data;
+  }
 }
 
-/* ══════════════════════════════════════════
-   COMPOSANT PRINCIPAL
-══════════════════════════════════════════ */
-function App() {
-  const [pseudo, setPseudo] = useState(() => localStorage.getItem("ecclesia_pseudo") || "");
-  const [pseudoInput, setPseudoInput] = useState("");
+// ─── Temps réel : écoute les changements ────────────────
+function subscribeRealtime() {
+  db.channel("ecclesia-changes")
+    .on("postgres_changes", { event: "*", schema: "public", table: "assertions" }, async () => {
+      if (state.adminMode) await loadAllAssertions();
+      else await loadAssertions();
+      render();
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "votes" }, async () => {
+      if (state.adminMode) await loadAllAssertions();
+      else await loadAssertions();
+      render();
+    })
+    .subscribe();
+}
 
-  const [view, setView] = useState("voter"); // voter | results | submit | admin
-  const [adminTab, setAdminTab] = useState("stats"); // stats | moderate | merge
+// ─── Actions ─────────────────────────────────────────────
+async function handleVote(assertionId, vote) {
+  state.myVotes[assertionId] = vote;
+  saveVotes();
+  const { error } = await db.from("votes").insert({ assertion_id: assertionId, pseudo: state.pseudo, vote });
+  if (error) {
+    // Si déjà voté côté serveur (conflit UNIQUE), on ignore
+    console.warn("Vote déjà enregistré ou erreur:", error.message);
+  }
+  await loadAssertions();
+  render();
+}
 
-  const [assertions, setAssertions] = useState(INITIAL_ASSERTIONS);
-  const [myVotes, setMyVotes] = useState(() => JSON.parse(localStorage.getItem("ecclesia_votes") || "{}"));
-
-  const [adminMode, setAdminMode] = useState(false);
-  const [modal, setModal] = useState(null); // null | "admin-login"
-  const [pwInput, setPwInput] = useState("");
-  const [pwError, setPwError] = useState(false);
-
-  const [newAssertion, setNewAssertion] = useState("");
-  const [mergeTargets, setMergeTargets] = useState([]);
-  const [aiResult, setAiResult] = useState(null);
-  const [aiLoading, setAiLoading] = useState(false);
-
-  const nextId = useRef(100);
-
-  /* ── helpers ── */
-  const saveVotes = (v) => {
-    setMyVotes(v);
-    localStorage.setItem("ecclesia_votes", JSON.stringify(v));
-  };
-
-  const approvedAssertions = assertions.filter(a => a.status === "approved");
-  const pendingAssertions  = assertions.filter(a => a.status === "pending");
-  const rejectedAssertions = assertions.filter(a => a.status === "rejected");
-  const unvoted = approvedAssertions.filter(a => !myVotes[a.id]);
-  const current = unvoted[0] || null;
-
-  /* ── actions ── */
-  const handleLogin = () => {
-    const p = pseudoInput.trim();
-    if (!p) return;
-    localStorage.setItem("ecclesia_pseudo", p);
-    setPseudo(p);
-  };
-
-  const handleVote = (id, vote) => {
-    saveVotes({ ...myVotes, [id]: vote });
-    setAssertions(prev => prev.map(a =>
-      a.id === id ? { ...a, votes: { ...a.votes, [vote]: a.votes[vote] + 1 } } : a
-    ));
-  };
-
-  const handleSubmit = () => {
-    if (!newAssertion.trim()) return;
-    setAssertions(prev => [...prev, {
-      id: nextId.current++,
-      text: newAssertion.trim(),
-      author: pseudo,
-      status: "pending",
-      votes: { accord: 0, desaccord: 0, passe: 0 }
-    }]);
-    setNewAssertion("");
+async function handleSubmit() {
+  const text = state.newA.trim();
+  if (!text) return;
+  const { error } = await db.from("assertions").insert({ text, author: state.pseudo, status: "pending" });
+  if (!error) {
+    state.newA = "";
     alert("Assertion soumise — elle sera visible après validation par l'animateur.");
-  };
-
-  const handleModerate = (id, action) =>
-    setAssertions(prev => prev.map(a => a.id === id ? { ...a, status: action } : a));
-
-  const handleAdminLogin = () => {
-    if (pwInput === ADMIN_PASSWORD) {
-      setAdminMode(true);
-      setModal(null);
-      setPwInput("");
-      setView("admin");
-    } else {
-      setPwError(true);
-    }
-  };
-
-  const toggleMerge = (id) =>
-    setMergeTargets(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-
-  const handleAiMerge = async () => {
-    const selected = assertions.filter(a => mergeTargets.includes(a.id));
-    if (selected.length < 2) return;
-    setAiLoading(true);
-    setAiResult(null);
-    try {
-      const prompt = `Tu es un assistant pour un club de débat. Voici ${selected.length} assertions similaires à fusionner en une seule, claire et neutre :\n\n${selected.map((a, i) => `${i + 1}. "${a.text}"`).join("\n")}\n\nPropose une seule assertion fusionnée, concise (1-2 phrases max), qui capture l'essence commune. Réponds uniquement avec l'assertion fusionnée, sans guillemets ni explication.`;
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          messages: [{ role: "user", content: prompt }]
-        })
-      });
-      const data = await res.json();
-      const text = data.content?.find(b => b.type === "text")?.text || "Erreur.";
-      setAiResult(text.trim());
-    } catch {
-      setAiResult("Erreur de connexion à l'API Anthropic.");
-    }
-    setAiLoading(false);
-  };
-
-  const handleApplyMerge = () => {
-    const merged = assertions.filter(a => mergeTargets.includes(a.id));
-    const totalVotes = merged.reduce(
-      (acc, a) => ({ accord: acc.accord + a.votes.accord, desaccord: acc.desaccord + a.votes.desaccord, passe: acc.passe + a.votes.passe }),
-      { accord: 0, desaccord: 0, passe: 0 }
-    );
-    setAssertions(prev => [
-      ...prev.filter(a => !mergeTargets.includes(a.id)),
-      { id: nextId.current++, text: aiResult, author: "Fusion IA", status: "approved", votes: totalVotes }
-    ]);
-    setMergeTargets([]);
-    setAiResult(null);
-  };
-
-  const sortedResults = [...approvedAssertions].sort(
-    (a, b) => calcConsensus(b.votes) - calcConsensus(a.votes)
-  );
-
-  /* ════════════════ ÉCRAN DE CONNEXION ════════════════ */
-  if (!pseudo) return (
-    <div className="app">
-      <div className="onboarding">
-        <div className="onboarding-logo">⊕</div>
-        <h1>Ecclesia</h1>
-        <p>Plateforme de délibération — CentraleSupélec</p>
-        <div className="info-box">
-          <strong>⚠ Important :</strong> Utilisez toujours le <strong>même pseudo</strong> à chaque session pour que vos votes soient correctement identifiés dans le temps.
-        </div>
-        <label className="label">Votre pseudo</label>
-        <input
-          className="input"
-          placeholder="ex. alice_cs"
-          value={pseudoInput}
-          onChange={e => setPseudoInput(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && handleLogin()}
-          style={{ marginBottom: 12 }}
-        />
-        <button className="btn btn-primary" onClick={handleLogin} disabled={!pseudoInput.trim()}>
-          Entrer dans l'Assemblée →
-        </button>
-      </div>
-    </div>
-  );
-
-  /* ════════════════ APP PRINCIPALE ════════════════ */
-  return (
-    <div className="app">
-      {/* Header */}
-      <div className="header">
-        <div className="logo">⊕</div>
-        <div>
-          <div className="header-title">Ecclesia</div>
-          <div className="header-sub">CentraleSupélec</div>
-        </div>
-        <div className="header-right">
-          <span className="pseudo-badge">👤 {pseudo}</span>
-          {adminMode && <span className="badge badge-admin">Animateur</span>}
-        </div>
-      </div>
-
-      {/* Navigation */}
-      {view !== "admin" ? (
-        <div className="tabs">
-          <button className={`tab ${view === "voter" ? "active" : ""}`} onClick={() => setView("voter")}>Voter</button>
-          <button className={`tab ${view === "results" ? "active" : ""}`} onClick={() => setView("results")}>Résultats</button>
-          <button className={`tab ${view === "submit" ? "active" : ""}`} onClick={() => setView("submit")}>Proposer</button>
-          {adminMode
-            ? <button className="tab" onClick={() => setView("admin")}>⚙ Animer</button>
-            : <button className="tab" onClick={() => setModal("admin-login")}>🔒 Animer</button>
-          }
-        </div>
-      ) : (
-        <div className="tabs">
-          <button className="tab active" onClick={() => setView("voter")}>← Retour</button>
-          <button className={`tab ${adminTab === "stats" ? "active" : ""}`} onClick={() => setAdminTab("stats")}>Stats</button>
-          <button className={`tab ${adminTab === "moderate" ? "active" : ""}`} onClick={() => setAdminTab("moderate")}>
-            Modération {pendingAssertions.length > 0 && `(${pendingAssertions.length})`}
-          </button>
-          <button className={`tab ${adminTab === "merge" ? "active" : ""}`} onClick={() => setAdminTab("merge")}>Fusion IA</button>
-        </div>
-      )}
-
-      {/* ─── Vue Voter ─── */}
-      {view === "voter" && (
-        current ? (
-          <>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#888", marginBottom: 8 }}>
-              <span>{unvoted.length} restante{unvoted.length > 1 ? "s" : ""}</span>
-              <span>{approvedAssertions.length - unvoted.length} / {approvedAssertions.length}</span>
-            </div>
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: `${((approvedAssertions.length - unvoted.length) / approvedAssertions.length) * 100}%` }} />
-            </div>
-            <div className="assertion-card">
-              <div className="assertion-text">{current.text}</div>
-              <div className="assertion-author">Proposé par {current.author}</div>
-              <div className="vote-buttons">
-                <button className="btn btn-agree" onClick={() => handleVote(current.id, "accord")}>✓ Accord</button>
-                <button className="btn btn-disagree" onClick={() => handleVote(current.id, "desaccord")}>✗ Désaccord</button>
-                <button className="btn btn-pass" onClick={() => handleVote(current.id, "passe")}>— Passer</button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="vote-done">
-            <div style={{ fontSize: 52, marginBottom: 16 }}>✓</div>
-            <h2>Tout voté !</h2>
-            <p>Vous avez voté sur toutes les assertions disponibles. Consultez les résultats ou proposez de nouvelles assertions.</p>
-            <button className="btn btn-primary" onClick={() => setView("results")}>Voir les résultats →</button>
-          </div>
-        )
-      )}
-
-      {/* ─── Vue Résultats ─── */}
-      {view === "results" && (
-        <>
-          <div className="section-title">Résultats — classement par consensus</div>
-          {sortedResults.length === 0 && <div className="empty-state">Aucun résultat pour l'instant.</div>}
-          {sortedResults.map((a, i) => {
-            const total = a.votes.accord + a.votes.desaccord + a.votes.passe;
-            const pct = v => total > 0 ? Math.round((v / total) * 100) : 0;
-            const cs = calcConsensus(a.votes);
-            const { label, cls } = consensusLabel(cs);
-            return (
-              <div key={a.id} className="results-item">
-                <div className="results-meta">
-                  <span style={{ fontSize: 13, color: "#aaa", fontWeight: 600 }}>#{i + 1}</span>
-                  <span className={`consensus-badge ${cls}`}>{label} · {cs}%</span>
-                </div>
-                <div className="results-text">{a.text}</div>
-                <div className="stat-row">
-                  <span className="stat-label" style={{ color: "#3b6d11" }}>Accord</span>
-                  <div className="stat-bar-bg"><div className="stat-bar-fill" style={{ width: `${pct(a.votes.accord)}%`, background: "#639922" }} /></div>
-                  <span className="stat-pct">{pct(a.votes.accord)}%</span>
-                </div>
-                <div className="stat-row">
-                  <span className="stat-label" style={{ color: "#791f1f" }}>Désaccord</span>
-                  <div className="stat-bar-bg"><div className="stat-bar-fill" style={{ width: `${pct(a.votes.desaccord)}%`, background: "#e24b4a" }} /></div>
-                  <span className="stat-pct">{pct(a.votes.desaccord)}%</span>
-                </div>
-                <div className="stat-row">
-                  <span className="stat-label" style={{ color: "#888" }}>Passé</span>
-                  <div className="stat-bar-bg"><div className="stat-bar-fill" style={{ width: `${pct(a.votes.passe)}%`, background: "#b4b2a9" }} /></div>
-                  <span className="stat-pct">{pct(a.votes.passe)}%</span>
-                </div>
-                <div style={{ fontSize: 12, color: "#bbb", marginTop: 4 }}>{total} vote{total !== 1 ? "s" : ""} · par {a.author}</div>
-              </div>
-            );
-          })}
-        </>
-      )}
-
-      {/* ─── Vue Proposer ─── */}
-      {view === "submit" && (
-        <>
-          <div className="section-title">Proposer une assertion</div>
-          <div className="info-box">
-            Une assertion doit être une phrase <strong>affirmative, courte et débattable</strong>. Elle sera soumise à validation avant d'être visible par tous.
-          </div>
-          <div className="card">
-            <label className="label">Votre assertion</label>
-            <textarea
-              className="input textarea"
-              placeholder="ex. L'intelligence artificielle transformera fondamentalement nos démocraties."
-              value={newAssertion}
-              onChange={e => setNewAssertion(e.target.value)}
-            />
-            <div style={{ fontSize: 12, color: "#aaa", margin: "8px 0 14px" }}>Soumis sous le pseudo « {pseudo} »</div>
-            <button className="btn btn-primary" onClick={handleSubmit} disabled={!newAssertion.trim()}>Soumettre →</button>
-          </div>
-        </>
-      )}
-
-      {/* ─── Vue Admin : Stats ─── */}
-      {view === "admin" && adminTab === "stats" && (
-        <>
-          <div className="section-title">Statistiques des assertions validées</div>
-          {approvedAssertions.length === 0 && <div className="empty-state">Aucune assertion validée.</div>}
-          {approvedAssertions.map(a => {
-            const total = a.votes.accord + a.votes.desaccord + a.votes.passe;
-            const pct = v => total > 0 ? Math.round((v / total) * 100) : 0;
-            const cs = calcConsensus(a.votes);
-            const { label, cls } = consensusLabel(cs);
-            return (
-              <div key={a.id} className="card">
-                <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 4, lineHeight: 1.5 }}>{a.text}</div>
-                <div style={{ fontSize: 12, color: "#aaa", marginBottom: 14 }}>par {a.author} · {total} vote{total !== 1 ? "s" : ""}</div>
-                <div className="stat-row">
-                  <span className="stat-label" style={{ color: "#3b6d11" }}>Accord</span>
-                  <div className="stat-bar-bg"><div className="stat-bar-fill" style={{ width: `${pct(a.votes.accord)}%`, background: "#639922" }} /></div>
-                  <span className="stat-pct">{pct(a.votes.accord)}%</span>
-                </div>
-                <div className="stat-row">
-                  <span className="stat-label" style={{ color: "#791f1f" }}>Désaccord</span>
-                  <div className="stat-bar-bg"><div className="stat-bar-fill" style={{ width: `${pct(a.votes.desaccord)}%`, background: "#e24b4a" }} /></div>
-                  <span className="stat-pct">{pct(a.votes.desaccord)}%</span>
-                </div>
-                <div className="stat-row">
-                  <span className="stat-label" style={{ color: "#888" }}>Passé</span>
-                  <div className="stat-bar-bg"><div className="stat-bar-fill" style={{ width: `${pct(a.votes.passe)}%`, background: "#b4b2a9" }} /></div>
-                  <span className="stat-pct">{pct(a.votes.passe)}%</span>
-                </div>
-                <div style={{ marginTop: 12 }}>
-                  <span className={`consensus-badge ${cls}`}>Consensus : {cs}% — {label}</span>
-                </div>
-              </div>
-            );
-          })}
-        </>
-      )}
-
-      {/* ─── Vue Admin : Modération ─── */}
-      {view === "admin" && adminTab === "moderate" && (
-        <>
-          <div className="section-title">Soumissions en attente ({pendingAssertions.length})</div>
-          {pendingAssertions.length === 0 && <div className="empty-state">Aucune soumission à modérer.</div>}
-          {pendingAssertions.map(a => (
-            <div key={a.id} className="card">
-              <div style={{ fontSize: 14, marginBottom: 4, lineHeight: 1.5 }}>{a.text}</div>
-              <div style={{ fontSize: 12, color: "#aaa", marginBottom: 14 }}>Soumis par {a.author}</div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn btn-agree btn-sm btn-inline" onClick={() => handleModerate(a.id, "approved")}>✓ Valider</button>
-                <button className="btn btn-danger btn-sm btn-inline" onClick={() => handleModerate(a.id, "rejected")}>✗ Rejeter</button>
-              </div>
-            </div>
-          ))}
-          {rejectedAssertions.length > 0 && (
-            <>
-              <div className="separator" />
-              <div className="section-title">Assertions rejetées ({rejectedAssertions.length})</div>
-              {rejectedAssertions.map(a => (
-                <div key={a.id} className="card" style={{ opacity: 0.6 }}>
-                  <div style={{ fontSize: 13, marginBottom: 4, lineHeight: 1.5 }}>{a.text}</div>
-                  <div style={{ fontSize: 12, color: "#aaa", marginBottom: 12 }}>par {a.author}</div>
-                  <button className="btn btn-sm btn-inline" onClick={() => handleModerate(a.id, "pending")}>↩ Remettre en attente</button>
-                </div>
-              ))}
-            </>
-          )}
-        </>
-      )}
-
-      {/* ─── Vue Admin : Fusion IA ─── */}
-      {view === "admin" && adminTab === "merge" && (
-        <>
-          <div className="section-title">Fusion d'assertions avec l'IA</div>
-          <div className="info-box">
-            Sélectionnez 2 assertions ou plus à fusionner, puis cliquez sur le bouton pour que l'IA propose une assertion commune.
-          </div>
-          {approvedAssertions.map(a => (
-            <div
-              key={a.id}
-              className={`checkbox-card ${mergeTargets.includes(a.id) ? "selected" : ""}`}
-              onClick={() => toggleMerge(a.id)}
-            >
-              <div className="checkbox-box">
-                {mergeTargets.includes(a.id) && <span className="checkbox-check">✓</span>}
-              </div>
-              <div className="checkbox-text">{a.text}</div>
-            </div>
-          ))}
-          <button
-            className="btn btn-primary"
-            onClick={handleAiMerge}
-            disabled={mergeTargets.length < 2 || aiLoading}
-            style={{ marginTop: 8, marginBottom: 12 }}
-          >
-            {aiLoading
-              ? <><span className="spinner" /> Analyse en cours…</>
-              : `Fusionner ${mergeTargets.length} assertion${mergeTargets.length !== 1 ? "s" : ""} →`
-            }
-          </button>
-          {aiResult && (
-            <>
-              <div className="ai-result">
-                <div className="ai-result-label">Proposition de l'IA</div>
-                <div>{aiResult}</div>
-              </div>
-              <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                <button className="btn btn-agree btn-inline" onClick={handleApplyMerge}>✓ Appliquer</button>
-                <button className="btn btn-sm btn-inline" onClick={() => { setAiResult(null); setMergeTargets([]); }}>Annuler</button>
-              </div>
-            </>
-          )}
-        </>
-      )}
-
-      {/* ─── Modal connexion animateur ─── */}
-      {modal === "admin-login" && (
-        <div className="modal-bg" onClick={e => e.target === e.currentTarget && setModal(null)}>
-          <div className="modal">
-            <div className="modal-title">Accès animateur</div>
-            <div className="modal-sub">Entrez le mot de passe pour accéder aux outils d'animation.</div>
-            <input
-              className="input"
-              type="password"
-              placeholder="Mot de passe"
-              value={pwInput}
-              onChange={e => { setPwInput(e.target.value); setPwError(false); }}
-              onKeyDown={e => e.key === "Enter" && handleAdminLogin()}
-              style={{ marginBottom: 8 }}
-              autoFocus
-            />
-            {pwError && <div style={{ fontSize: 13, color: "#a32d2d", marginBottom: 10 }}>Mot de passe incorrect.</div>}
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="btn btn-primary btn-inline" onClick={handleAdminLogin}>Connexion</button>
-              <button className="btn btn-inline" onClick={() => { setModal(null); setPwInput(""); setPwError(false); }}>Annuler</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  } else {
+    alert("Erreur lors de la soumission : " + error.message);
+  }
+  render();
 }
 
-ReactDOM.render(<App />, document.getElementById("root"));
+async function handleModerate(id, newStatus) {
+  // Utilise la clé anon + RLS : cette action échoue si pas de policy UPDATE
+  // → Pour la modération, on utilise la clé service_role via une fonction Supabase Edge
+  // Alternative simple : désactiver RLS sur UPDATE pour les animateurs authentifiés
+  // Pour la démo, on fait un appel direct (fonctionne si RLS UPDATE est ouvert)
+  const { error } = await db.from("assertions").update({ status: newStatus }).eq("id", id);
+  if (error) {
+    alert("Erreur de modération : " + error.message + "\n\nVérifiez que la policy RLS UPDATE est configurée.");
+  } else {
+    await loadAllAssertions();
+    render();
+  }
+}
+
+async function handleAiMerge() {
+  const sel = state.assertions.filter(a => state.mergeTargets.includes(a.id));
+  if (sel.length < 2) return;
+  state.aiLoading = true; state.aiResult = null; render();
+  try {
+    const prompt = `Tu es un assistant pour un club de débat. Voici ${sel.length} assertions similaires à fusionner en une seule, claire et neutre :\n\n${sel.map((a, i) => `${i+1}. "${a.text}"`).join("\n")}\n\nPropose une seule assertion fusionnée, concise (1-2 phrases max), qui capture l'essence commune. Réponds uniquement avec l'assertion, sans guillemets ni explication.`;
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 1000, messages: [{ role: "user", content: prompt }] })
+    });
+    const data = await res.json();
+    state.aiResult = (data.content?.find(b => b.type === "text")?.text || "Erreur.").trim();
+  } catch { state.aiResult = "Erreur de connexion à l'API Anthropic."; }
+  state.aiLoading = false; render();
+}
+
+async function handleApplyMerge() {
+  const ids = state.mergeTargets;
+  // Insérer la nouvelle assertion fusionnée
+  const { data: newA, error: e1 } = await db.from("assertions").insert({ text: state.aiResult, author: "Fusion IA", status: "approved" }).select().single();
+  if (e1) { alert("Erreur: " + e1.message); return; }
+  // Rejeter les assertions fusionnées
+  for (const id of ids) {
+    await db.from("assertions").update({ status: "rejected" }).eq("id", id);
+  }
+  state.mergeTargets = []; state.aiResult = null;
+  await loadAllAssertions(); render();
+}
+
+// ─── Rendu ───────────────────────────────────────────────
+function render() {
+  const root = document.getElementById("app");
+  root.innerHTML = "";
+  const app = document.createElement("div");
+  app.className = "app";
+
+  if (state.loading) {
+    app.innerHTML = `<div class="loading-screen"><span class="spinner"></span> Connexion à Supabase…</div>`;
+    root.appendChild(app); return;
+  }
+
+  if (!state.pseudo) { app.appendChild(renderOnboard()); root.appendChild(app); return; }
+
+  app.appendChild(renderHeader());
+
+  if (state.modal === "admin-login") {
+    app.appendChild(renderAdminModal());
+    root.appendChild(app); return;
+  }
+
+  app.appendChild(renderTabs());
+
+  if (state.view === "voter")   app.appendChild(renderVoter());
+  if (state.view === "results") app.appendChild(renderResults());
+  if (state.view === "submit")  app.appendChild(renderSubmit());
+  if (state.view === "admin") {
+    if (state.adminTab === "stats")    app.appendChild(renderAdminStats());
+    if (state.adminTab === "moderate") app.appendChild(renderAdminMod());
+    if (state.adminTab === "merge")    app.appendChild(renderAdminMerge());
+  }
+
+  root.appendChild(app);
+}
+
+// ── Écran de connexion ───────────────────────────────────
+function renderOnboard() {
+  const wrap = el("div", "onboarding");
+  const inp = el("input", "input"); inp.placeholder = "ex. alice_cs"; inp.value = state.pseudoInput;
+  inp.oninput = e => state.pseudoInput = e.target.value;
+  inp.onkeydown = e => { if (e.key === "Enter") doLogin(); };
+  wrap.innerHTML = `
+    <div class="onboarding-logo">⊕</div>
+    <h1>Ecclesia</h1>
+    <p>Plateforme de délibération · CentraleSupélec</p>
+    <div class="info-box"><strong>⚠ Important :</strong> Utilisez toujours le <strong>même pseudo</strong> à chaque session pour que vos votes soient correctement identifiés.</div>
+    <label class="label">Votre pseudo</label>
+  `;
+  wrap.appendChild(inp);
+  wrap.appendChild(el("div", "", null, { style: "height:10px" }));
+  const btn = el("button", "btn btn-primary", "Entrer dans l'Assemblée →");
+  btn.onclick = doLogin;
+  wrap.appendChild(btn);
+  return wrap;
+}
+function doLogin() {
+  const p = (state.pseudoInput || "").trim();
+  if (!p) return;
+  localStorage.setItem("ecclesia_pseudo", p);
+  state.pseudo = p;
+  render();
+}
+
+// ── Header ───────────────────────────────────────────────
+function renderHeader() {
+  const h = el("div", "header");
+  h.innerHTML = `
+    <div class="logo">⊕</div>
+    <div><div class="header-title">Ecclesia</div><div class="header-sub">CentraleSupélec</div></div>
+    <div class="header-right">
+      <span class="pseudo-badge">👤 ${state.pseudo}</span>
+      ${state.adminMode ? '<span class="badge badge-admin">Animateur</span>' : ""}
+      <span style="font-size:12px;color:#aaa"><span class="realtime-dot"></span>Live</span>
+    </div>
+  `;
+  return h;
+}
+
+// ── Tabs ─────────────────────────────────────────────────
+function renderTabs() {
+  const pending = state.assertions.filter(a => a.status === "pending").length;
+  const tabs = state.view === "admin"
+    ? [
+        { l: "← Retour", fn: () => { state.view = "voter"; loadAssertions().then(render); } },
+        { l: "Stats",       fn: () => { state.adminTab = "stats";    render(); }, active: state.adminTab === "stats" },
+        { l: `Modération${pending > 0 ? " ("+pending+")" : ""}`, fn: () => { state.adminTab = "moderate"; render(); }, active: state.adminTab === "moderate" },
+        { l: "Fusion IA",   fn: () => { state.adminTab = "merge";    render(); }, active: state.adminTab === "merge" },
+      ]
+    : [
+        { l: "Voter",    fn: () => { state.view = "voter";   render(); }, active: state.view === "voter" },
+        { l: "Résultats",fn: () => { state.view = "results"; render(); }, active: state.view === "results" },
+        { l: "Proposer", fn: () => { state.view = "submit";  render(); }, active: state.view === "submit" },
+        state.adminMode
+          ? { l: "⚙ Animer", fn: () => { state.view = "admin"; loadAllAssertions().then(render); }, active: state.view === "admin" }
+          : { l: "🔒 Animer", fn: () => { state.modal = "admin-login"; render(); } }
+      ];
+  const wrap = el("div", "tabs");
+  tabs.forEach(t => {
+    const btn = el("button", "tab" + (t.active ? " active" : ""), t.l);
+    btn.onclick = t.fn;
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+
+// ── Modal animateur ──────────────────────────────────────
+function renderAdminModal() {
+  const wrap = el("div", "", null, { style: "position:relative;min-height:260px;margin-top:8px" });
+  const bg = el("div", "modal-bg");
+  const modal = el("div", "modal");
+  const inp = el("input", "input"); inp.type = "password"; inp.placeholder = "Mot de passe"; inp.value = state.pwInput;
+  inp.oninput = e => { state.pwInput = e.target.value; state.pwError = false; };
+  inp.onkeydown = e => { if (e.key === "Enter") doAdminLogin(); };
+  modal.innerHTML = `<div class="modal-title">Accès animateur</div><div class="modal-sub">Entrez le mot de passe pour accéder aux outils d'animation.</div>`;
+  modal.appendChild(inp);
+  if (state.pwError) { const err = el("div", "", "Mot de passe incorrect.", { style: "font-size:13px;color:#a32d2d;margin-top:8px" }); modal.appendChild(err); }
+  const btns = el("div", "", null, { style: "display:flex;gap:8px;margin-top:12px" });
+  const ok = el("button", "btn btn-primary btn-inline", "Connexion"); ok.onclick = doAdminLogin;
+  const cancel = el("button", "btn btn-inline", "Annuler"); cancel.onclick = () => { state.modal = null; state.pwInput = ""; state.pwError = false; render(); };
+  btns.appendChild(ok); btns.appendChild(cancel);
+  modal.appendChild(btns);
+  bg.appendChild(modal); wrap.appendChild(bg);
+  setTimeout(() => inp.focus(), 50);
+  return wrap;
+}
+function doAdminLogin() {
+  if (state.pwInput === ADMIN_PASSWORD) {
+    state.adminMode = true; state.modal = null; state.pwInput = "";
+    state.view = "admin"; state.adminTab = "stats";
+    loadAllAssertions().then(render);
+  } else { state.pwError = true; render(); }
+}
+
+// ── Vue Voter ────────────────────────────────────────────
+function renderVoter() {
+  const approved = state.assertions.filter(a => a.status === "approved");
+  const unvoted  = approved.filter(a => !state.myVotes[a.id]);
+  const cur = unvoted[0] || null;
+  if (!cur) {
+    const wrap = el("div", "vote-done");
+    wrap.innerHTML = `<div style="font-size:52px;margin-bottom:16px">✓</div><h2>Tout voté !</h2><p>Vous avez voté sur toutes les assertions disponibles.</p>`;
+    const btn = el("button", "btn btn-primary", "Voir les résultats →");
+    btn.onclick = () => { state.view = "results"; render(); };
+    wrap.appendChild(btn);
+    return wrap;
+  }
+  const done = approved.length - unvoted.length;
+  const pct = Math.round(done / approved.length * 100);
+  const wrap = el("div");
+  wrap.innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:13px;color:#888;margin-bottom:8px">
+      <span>${unvoted.length} restante${unvoted.length > 1 ? "s" : ""}</span>
+      <span>${done}/${approved.length}</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="assertion-card">
+      <div class="assertion-text">${cur.text}</div>
+      <div class="assertion-author">Proposé par ${cur.author}</div>
+      <div class="vote-buttons">
+        <button class="btn btn-agree" id="v-accord">✓ Accord</button>
+        <button class="btn btn-disagree" id="v-desaccord">✗ Désaccord</button>
+        <button class="btn btn-pass" id="v-passe">— Passer</button>
+      </div>
+    </div>
+  `;
+  wrap.querySelector("#v-accord").onclick    = () => handleVote(cur.id, "accord");
+  wrap.querySelector("#v-desaccord").onclick = () => handleVote(cur.id, "desaccord");
+  wrap.querySelector("#v-passe").onclick     = () => handleVote(cur.id, "passe");
+  return wrap;
+}
+
+// ── Vue Résultats ────────────────────────────────────────
+function renderResults() {
+  const sorted = [...state.assertions.filter(a => a.status === "approved")]
+    .sort((a, b) => calcConsensus(b) - calcConsensus(a));
+  const wrap = el("div");
+  wrap.appendChild(el("div", "section-title", "Résultats · classement par consensus"));
+  if (!sorted.length) { wrap.appendChild(el("div", "empty-state", "Aucun résultat pour l'instant.")); return wrap; }
+  sorted.forEach((a, i) => {
+    const t = a.nb_accord + a.nb_desaccord + a.nb_passe;
+    const pct = v => t ? Math.round(v / t * 100) : 0;
+    const cs = calcConsensus(a);
+    const { l, c } = csLabel(cs);
+    const item = el("div", "results-item");
+    item.innerHTML = `
+      <div class="results-meta">
+        <span style="font-size:13px;color:#aaa;font-weight:600">#${i+1}</span>
+        <span class="consensus-badge ${c}">${l} · ${cs}%</span>
+      </div>
+      <div class="results-text">${a.text}</div>
+      ${statRow("Accord",    pct(a.nb_accord),    "#639922", "#3b6d11")}
+      ${statRow("Désaccord", pct(a.nb_desaccord), "#e24b4a", "#791f1f")}
+      ${statRow("Passé",     pct(a.nb_passe),     "#b4b2a9", "#5f5e5a")}
+      <div style="font-size:11px;color:#bbb;margin-top:4px">${t} vote${t!==1?"s":""} · par ${a.author}</div>
+    `;
+    wrap.appendChild(item);
+  });
+  return wrap;
+}
+
+// ── Vue Proposer ─────────────────────────────────────────
+function renderSubmit() {
+  const wrap = el("div");
+  wrap.appendChild(el("div", "section-title", "Proposer une assertion"));
+  const card = el("div", "card");
+  card.innerHTML = `
+    <div class="info-box">Une assertion doit être <strong>affirmative, courte et débattable</strong>. Elle sera soumise à validation avant d'être visible par tous.</div>
+    <label class="label">Votre assertion</label>
+  `;
+  const ta = el("textarea", "input textarea"); ta.placeholder = "ex. L'intelligence artificielle transformera fondamentalement nos démocraties.";
+  ta.value = state.newA; ta.oninput = e => state.newA = e.target.value;
+  card.appendChild(ta);
+  card.appendChild(el("div", "", `Soumis sous le pseudo « ${state.pseudo} »`, { style: "font-size:12px;color:#aaa;margin:6px 0 14px" }));
+  const btn = el("button", "btn btn-primary", "Soumettre →"); btn.onclick = handleSubmit;
+  card.appendChild(btn);
+  wrap.appendChild(card);
+  return wrap;
+}
+
+// ── Admin : Stats ────────────────────────────────────────
+function renderAdminStats() {
+  const approved = state.assertions.filter(a => a.status === "approved");
+  const wrap = el("div");
+  wrap.appendChild(el("div", "section-title", "Statistiques des assertions validées"));
+  if (!approved.length) { wrap.appendChild(el("div", "empty-state", "Aucune assertion validée.")); return wrap; }
+  approved.forEach(a => {
+    const t = a.nb_accord + a.nb_desaccord + a.nb_passe;
+    const pct = v => t ? Math.round(v / t * 100) : 0;
+    const cs = calcConsensus(a);
+    const { l, c } = csLabel(cs);
+    const card = el("div", "card");
+    card.innerHTML = `
+      <div style="font-size:14px;font-weight:500;margin-bottom:4px;line-height:1.5">${a.text}</div>
+      <div style="font-size:12px;color:#aaa;margin-bottom:14px">par ${a.author} · ${t} vote${t!==1?"s":""}</div>
+      ${statRow("Accord",    pct(a.nb_accord),    "#639922", "#3b6d11")}
+      ${statRow("Désaccord", pct(a.nb_desaccord), "#e24b4a", "#791f1f")}
+      ${statRow("Passé",     pct(a.nb_passe),     "#b4b2a9", "#5f5e5a")}
+      <div style="margin-top:10px"><span class="consensus-badge ${c}">Consensus : ${cs}% — ${l}</span></div>
+    `;
+    wrap.appendChild(card);
+  });
+  return wrap;
+}
+
+// ── Admin : Modération ───────────────────────────────────
+function renderAdminMod() {
+  const pending  = state.assertions.filter(a => a.status === "pending");
+  const rejected = state.assertions.filter(a => a.status === "rejected");
+  const wrap = el("div");
+  wrap.appendChild(el("div", "section-title", `Soumissions en attente (${pending.length})`));
+  if (!pending.length) wrap.appendChild(el("div", "empty-state", "Aucune soumission à modérer."));
+  pending.forEach(a => {
+    const card = el("div", "card");
+    card.innerHTML = `
+      <div style="font-size:14px;margin-bottom:4px;line-height:1.5">${a.text}</div>
+      <div style="font-size:12px;color:#aaa;margin-bottom:14px">Soumis par ${a.author}</div>
+    `;
+    const btns = el("div", "", null, { style: "display:flex;gap:8px" });
+    const ok = el("button", "btn btn-agree btn-sm btn-inline", "✓ Valider");
+    ok.onclick = () => handleModerate(a.id, "approved");
+    const no = el("button", "btn btn-danger btn-sm btn-inline", "✗ Rejeter");
+    no.onclick = () => handleModerate(a.id, "rejected");
+    btns.appendChild(ok); btns.appendChild(no); card.appendChild(btns);
+    wrap.appendChild(card);
+  });
+  if (rejected.length) {
+    wrap.appendChild(el("div", "separator"));
+    wrap.appendChild(el("div", "section-title", `Rejetées (${rejected.length})`));
+    rejected.forEach(a => {
+      const card = el("div", "card", null, { style: "opacity:0.6" });
+      card.innerHTML = `<div style="font-size:13px;margin-bottom:4px;line-height:1.5">${a.text}</div><div style="font-size:12px;color:#aaa;margin-bottom:12px">par ${a.author}</div>`;
+      const btn = el("button", "btn btn-sm btn-inline", "↩ Remettre en attente");
+      btn.onclick = () => handleModerate(a.id, "pending");
+      card.appendChild(btn); wrap.appendChild(card);
+    });
+  }
+  return wrap;
+}
+
+// ── Admin : Fusion IA ────────────────────────────────────
+function renderAdminMerge() {
+  const approved = state.assertions.filter(a => a.status === "approved");
+  const wrap = el("div");
+  wrap.appendChild(el("div", "section-title", "Fusion d'assertions avec l'IA"));
+  wrap.appendChild(el("div", "info-box", "Sélectionnez 2 assertions ou plus, puis demandez à l'IA de proposer une assertion commune."));
+  approved.forEach(a => {
+    const isSel = state.mergeTargets.includes(a.id);
+    const card = el("div", "checkbox-card" + (isSel ? " selected" : ""));
+    card.innerHTML = `<div class="checkbox-box">${isSel ? "✓" : ""}</div><div class="checkbox-text">${a.text}</div>`;
+    card.onclick = () => {
+      state.mergeTargets = isSel ? state.mergeTargets.filter(x => x !== a.id) : [...state.mergeTargets, a.id];
+      render();
+    };
+    wrap.appendChild(card);
+  });
+  const n = state.mergeTargets.length;
+  const mergeBtn = el("button", "btn btn-primary", null, { style: "margin-top:8px;margin-bottom:12px" });
+  mergeBtn.disabled = n < 2 || state.aiLoading;
+  mergeBtn.innerHTML = state.aiLoading ? '<span class="spinner"></span> Analyse en cours…' : `Fusionner ${n} assertion${n!==1?"s":""} →`;
+  mergeBtn.onclick = handleAiMerge;
+  wrap.appendChild(mergeBtn);
+  if (state.aiResult) {
+    const panel = el("div", "ai-result");
+    panel.innerHTML = `<div class="ai-result-label">Proposition de l'IA</div><div>${state.aiResult}</div>`;
+    wrap.appendChild(panel);
+    const btns = el("div", "", null, { style: "display:flex;gap:8px;margin-top:10px" });
+    const ok = el("button", "btn btn-agree btn-inline", "✓ Appliquer"); ok.onclick = handleApplyMerge;
+    const cancel = el("button", "btn btn-sm btn-inline", "Annuler"); cancel.onclick = () => { state.aiResult = null; state.mergeTargets = []; render(); };
+    btns.appendChild(ok); btns.appendChild(cancel); wrap.appendChild(btns);
+  }
+  return wrap;
+}
+
+// ── Helpers HTML ─────────────────────────────────────────
+function el(tag, cls, content, attrs) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (content) e.textContent = content;
+  if (attrs) for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+function statRow(lbl, pct, fill, color) {
+  return `<div class="stat-row">
+    <span class="stat-label" style="color:${color}">${lbl}</span>
+    <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${pct}%;background:${fill}"></div></div>
+    <span class="stat-pct">${pct}%</span>
+  </div>`;
+}
+
+// ── Démarrage ────────────────────────────────────────────
+async function init() {
+  render(); // affiche le loader
+  await loadAssertions();
+  state.loading = false;
+  subscribeRealtime();
+  render();
+}
+
+init();
 </script>
 </body>
 </html>
